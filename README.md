@@ -4,7 +4,7 @@ A behavioral analysis app that maps personality traits and generates sharp AI-dr
 
 ## 🚀 Live Demo
 
-👉 https://your-app-name.streamlit.app
+👉 https://psytrace-jay.streamlit.app/
 
 *(Try it — takes under 2 minutes and the result might hit harder than expected.)*
 
