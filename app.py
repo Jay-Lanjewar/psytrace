@@ -5,7 +5,7 @@ from config import APP_TITLE, APP_SUBTITLE
 
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="MindTrace",
+    page_title="PsyTrace",
     page_icon="🧠",
     layout="centered",
     initial_sidebar_state="collapsed",
@@ -270,7 +270,7 @@ def go_to_question(index):
  
 # ── INTRO SCREEN ──────────────────────────────────────────────────────────────
 if st.session_state.step == "intro":
-    st.markdown('<div class="mt-hero-title">MindTrace</div>', unsafe_allow_html=True)
+    st.markdown('<div class="mt-hero-title">PsyTrace</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="mt-hero-sub">Understand how your mind works.<br>See where it leads.</div>',
         unsafe_allow_html=True,
