@@ -281,7 +281,7 @@ if st.session_state.step == "intro":
         <div class="mt-card-label">How it works</div>
         <div class="mt-card-text">
             Answer 8 situational questions. No right or wrong answers — just honest ones.<br><br>
-            MindTrace maps your behavioral patterns across 6 traits and uses AI to show you
+            Psytrace maps your behavioral patterns across 6 traits and uses AI to show you
             what it sees: your strengths, your blind spots, and where you're likely headed.
             Warning! This is an AI generated anaylsis based on your answers, so it may surprise you — but that's the point. The more honest you are, the more accurate and insightful the result will be.
             Note: This is not a psychological test and should not be taken as a professional assessment. It's just a fun way to reflect on your behavioral tendencies and see what patterns emerge.
