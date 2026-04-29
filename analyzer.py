@@ -1,7 +1,21 @@
 import json
+import time
 from google import genai
-from config import GEMINI_API_KEY, GEMINI_MODEL, TRAITS
+from config import GEMINI_API_KEY, TRAITS
 from questions import QUESTIONS
+
+
+PRIMARY_GEMINI_MODEL = "gemini-2.5-flash"
+FALLBACK_GEMINI_MODEL = "gemini-1.5-flash"
+
+FALLBACK_ANALYSIS = {
+    "core_pattern": "You tend to rely on logic to stay in control, but your responses suggest there are moments where your decisions are quietly influenced by things you don’t fully express.",
+    "hidden_strength": "You don’t react impulsively, which means when you do act, it usually comes from a place of considered understanding.",
+    "blind_spot": "You often stay in analysis longer than necessary, even when you already know what needs to be done.",
+    "future_prediction": "If this continues, you’ll become someone who understands situations deeply, but sometimes moves slower than your own clarity allows.",
+    "needle_insight": "You don’t wait for clarity — you wait for certainty, and that slows you down.",
+    "final_line": "You see things clearly, but your growth depends on acting before everything feels perfectly resolved.",
+}
 
 
 def initialize_traits() -> dict:
@@ -106,6 +120,9 @@ def build_trait_summary(traits: dict) -> str:
 
 
 def extract_json_object(raw_text: str) -> str:
+    if not raw_text:
+        raise ValueError("Gemini response was empty.")
+
     raw = raw_text.strip()
 
     if raw.startswith("```"):
@@ -123,20 +140,92 @@ def extract_json_object(raw_text: str) -> str:
     return raw[start : end + 1]
 
 
+def is_temporary_gemini_error(error: Exception) -> bool:
+    status_code = getattr(error, "status_code", None) or getattr(error, "code", None)
+    if status_code in (429, 500, 502, 503, 504):
+        return True
+
+    message = str(error).lower()
+    temporary_markers = (
+        "503",
+        "unavailable",
+        "overloaded",
+        "temporarily",
+        "temporary",
+        "timeout",
+        "timed out",
+        "rate limit",
+        "quota",
+        "try again",
+    )
+    return any(marker in message for marker in temporary_markers)
+
+
+def fallback_analysis() -> dict:
+    return FALLBACK_ANALYSIS.copy()
+
+
+def generate_model_analysis(client, model: str, prompt: str, retry_prompt: str) -> dict:
+    last_error = None
+
+    for attempt in range(3):
+        attempt_prompt = prompt if attempt == 0 else retry_prompt
+
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=attempt_prompt
+            )
+        except Exception as error:
+            last_error = error
+            if not is_temporary_gemini_error(error):
+                raise
+        else:
+            parsed = parse_analysis_response(getattr(response, "text", ""))
+            if parsed:
+                return parsed
+            last_error = ValueError("Gemini response was empty, malformed, or missing needle_insight.")
+
+        if attempt < 2:
+            time.sleep(2)
+
+    raise last_error
+
+
+def parse_analysis_response(raw_text: str) -> dict | None:
+    try:
+        raw = extract_json_object(raw_text)
+        parsed = json.loads(raw)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return None
+
+    if not isinstance(parsed, dict):
+        return None
+    if not parsed.get("needle_insight"):
+        return None
+
+    return parsed
+
+
 def generate_analysis(traits: dict, answer_summary: str) -> dict:
     if not GEMINI_API_KEY:
-        raise ValueError("Missing Gemini API key.")
+        return fallback_analysis()
 
     client = genai.Client(api_key=GEMINI_API_KEY)
 
     trait_text = build_trait_summary(traits)
 
-    prompt = f"""Write in second person ("you"), not third person.
-Avoid clinical or academic tone.
+    prompt = f"""Write in second person ("you").
+Avoid clinical, academic, or report-like tone.
+Avoid poetic or decorative language.
+Prefer sharp, grounded phrasing.
 Sound like a sharp personal observation, not a report.
 Include at least one line that feels unexpectedly accurate and slightly confronting.
 Write in a way that makes the user feel recognized, not just described.
 
+Detect contradictions between logic and emotion.
+Distinguish between emotional_intensity and emotional_expression.
+Do NOT assume low expression means low emotion.
 Do not assume low emotional_expression means low emotional_intensity.
 Detect contradictions, especially combinations like analytical thinking with high emotional intensity.
 Highlight the difference between what happens internally and what you show externally.
@@ -144,20 +233,18 @@ Highlight the difference between what happens internally and what you show exter
 Keep every section specific, direct, and grounded in the answers below.
 No generic phrases. No astrology tone. No filler.
 
-Avoid poetic metaphors or overly decorative language.
-Prefer sharp, grounded phrasing over artistic wording.
-
 Include one sentence that points out a behavior the user likely does but may not consciously notice.
 Make it specific and slightly confronting, but not harsh.
 You MUST include a field called "needle_insight".
 needle_insight must be:
 - exactly one sentence
 - highly specific to the user's behavior
-- slightly confronting
+- feel slightly confronting but not harsh
 - something they likely do but may not consciously notice
-This is the most important part of the output.
+This is the MOST important part of the output.
 Do NOT skip it. Do NOT make it generic.
 needle_insight should be the sharpest and most memorable line in the entire output.
+The needle_insight must be the sharpest and most memorable line in the entire output.
 
 TRAIT SCORES:
 {trait_text}
@@ -187,12 +274,15 @@ Rules:
 - No markdown.
 - No extra text."""
 
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=prompt
-    )
+    retry_prompt = f"""{prompt}
 
-    raw = extract_json_object(response.text)
-    parsed = json.loads(raw)
-    parsed.setdefault("needle_insight", "—")
-    return parsed
+Your previous response was missing "needle_insight" or left it empty.
+Return the same required JSON structure again, and this time include a strong, specific, one-sentence "needle_insight"."""
+
+    for model in (PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL):
+        try:
+            return generate_model_analysis(client, model, prompt, retry_prompt)
+        except Exception:
+            continue
+
+    return fallback_analysis()

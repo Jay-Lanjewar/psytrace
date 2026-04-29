@@ -1,6 +1,11 @@
 import streamlit as st
 from questions import QUESTIONS
-from analyzer import initialize_traits, apply_answer, build_answer_summary, generate_analysis
+from analyzer import (
+    initialize_traits,
+    apply_answer,
+    build_answer_summary,
+    generate_analysis,
+)
 from config import APP_TITLE, APP_SUBTITLE
 
 # ── Page config ──────────────────────────────────────────────────────────────
@@ -148,6 +153,9 @@ div[data-testid="stRadio"] label:hover {
 
 .mt-card-highlight .mt-card-text {
     color: #f0f0f0;
+    font-size: 18px;
+    line-height: 1.6;
+    font-weight: 500;
 }
  
 .mt-hero-title {
@@ -393,6 +401,14 @@ elif st.session_state.step == "result":
     else:
         st.markdown('<div class="mt-result-title">Your Analysis</div>', unsafe_allow_html=True)
         st.markdown('<div class="mt-result-sub">Based on your behavioral patterns</div>', unsafe_allow_html=True)
+
+        # Needle Insight
+        st.markdown(f"""
+        <div class="mt-card mt-card-highlight">
+            <div class="mt-card-label">Needle Insight</div>
+            <div class="mt-card-text">{result.get("needle_insight", "—")}</div>
+        </div>
+        """, unsafe_allow_html=True)
  
         # Core Pattern
         st.markdown(f"""
@@ -426,14 +442,6 @@ elif st.session_state.step == "result":
         </div>
         """, unsafe_allow_html=True)
  
-        # Needle Insight
-        st.markdown(f"""
-        <div class="mt-card mt-card-highlight">
-            <div class="mt-card-label">Key Insight</div>
-            <div class="mt-card-text">{result.get("needle_insight", "—")}</div>
-        </div>
-        """, unsafe_allow_html=True)
-
         # Final Line
         st.markdown(
             f'<div class="mt-final-line">"{result.get("final_line", "")}"</div>',
