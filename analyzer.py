@@ -172,11 +172,14 @@ def generate_model_analysis(client, model: str, prompt: str, retry_prompt: str) 
         attempt_prompt = prompt if attempt == 0 else retry_prompt
 
         try:
+            print("Calling Gemini...")
             response = client.models.generate_content(
                 model=model,
                 contents=attempt_prompt
             )
+            print("Gemini response received")
         except Exception as error:
+            print(f"Gemini error: {error}")
             last_error = error
             if not is_temporary_gemini_error(error):
                 raise
@@ -263,6 +266,8 @@ Return ONLY valid JSON with exactly this structure:
 }}
 
 Rules:
+- Each section must reveal a DIFFERENT aspect of the person.
+- Avoid repeating the same core idea in multiple sections.
 - Each value must be no more than 2 sentences.
 - "needle_insight" must be exactly 1 sentence.
 - "final_line" should be 1 sentence.
