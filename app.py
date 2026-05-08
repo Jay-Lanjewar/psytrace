@@ -1,49 +1,51 @@
+from html import escape
+
 import streamlit as st
-from questions import QUESTIONS
+
 from analyzer import (
-    initialize_traits,
     apply_answer,
     build_answer_summary,
+    get_option_tags,
+    get_option_traits,
     generate_analysis,
+    initialize_behavioral_tags,
+    initialize_traits,
 )
-from config import APP_TITLE, APP_SUBTITLE
+from questions import QUESTIONS
 
-# ── Page config ──────────────────────────────────────────────────────────────
+
 st.set_page_config(
     page_title="PsyTrace",
-    page_icon="🧠",
+    page_icon=":brain:",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
- 
-# ── Global CSS ────────────────────────────────────────────────────────────────
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
- 
+
 html, body, [data-testid="stAppViewContainer"] {
     background-color: #0d0d0d !important;
     color: #f0f0f0 !important;
     font-family: 'DM Sans', sans-serif;
 }
- 
-[data-testid="stAppViewContainer"] {
+
+[data-testid="stAppViewContainer"], [data-testid="stHeader"], section[data-testid="stMain"] {
     background-color: #0d0d0d !important;
 }
- 
-[data-testid="stHeader"] {
-    background-color: #0d0d0d !important;
-}
- 
-section[data-testid="stMain"] {
-    background-color: #0d0d0d;
-}
- 
+
 h1, h2, h3, h4 {
     font-family: 'Syne', sans-serif !important;
     color: #f0f0f0 !important;
 }
- 
+
+.block-container {
+    max-width: 680px !important;
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+}
+
 .stButton > button {
     background: #1a1a1a !important;
     color: #f0f0f0 !important;
@@ -54,33 +56,23 @@ h1, h2, h3, h4 {
     font-weight: 500 !important;
     padding: 10px 24px !important;
     transition: all 0.2s ease !important;
-    cursor: pointer !important;
 }
- 
+
 .stButton > button:hover {
     background: #252525 !important;
     border-color: #555 !important;
     color: #fff !important;
 }
- 
+
 .stRadio > div {
     gap: 8px !important;
 }
- 
+
 .stRadio label {
     color: #ccc !important;
     font-family: 'DM Sans', sans-serif !important;
 }
- 
-.stProgress > div > div {
-    background: linear-gradient(90deg, #3a3a3a, #888) !important;
-    border-radius: 4px !important;
-}
- 
-.stProgress {
-    background: #1a1a1a !important;
-}
- 
+
 div[data-testid="stRadio"] label {
     background: #141414;
     border: 1px solid #222;
@@ -90,18 +82,20 @@ div[data-testid="stRadio"] label {
     display: block;
     transition: border-color 0.15s;
 }
- 
+
 div[data-testid="stRadio"] label:hover {
     border-color: #444;
 }
- 
-.block-container {
-    max-width: 680px !important;
-    padding-top: 3rem !important;
-    padding-bottom: 3rem !important;
+
+.stProgress > div > div {
+    background: linear-gradient(90deg, #3a3a3a, #888) !important;
+    border-radius: 4px !important;
 }
- 
-/* Cards */
+
+.stProgress {
+    background: #1a1a1a !important;
+}
+
 .mt-card {
     background: #111111;
     border: 1px solid #1f1f1f;
@@ -109,7 +103,7 @@ div[data-testid="stRadio"] label:hover {
     padding: 24px 28px;
     margin-bottom: 16px;
 }
- 
+
 .mt-card-label {
     font-family: 'Syne', sans-serif;
     font-size: 10px;
@@ -119,55 +113,24 @@ div[data-testid="stRadio"] label:hover {
     color: #555;
     margin-bottom: 10px;
 }
- 
+
 .mt-card-text {
     font-family: 'DM Sans', sans-serif;
     font-size: 15px;
     line-height: 1.7;
     color: #ddd;
 }
- 
-.mt-final-line {
-    background: #161616;
-    border: 1px solid #2a2a2a;
-    border-left: 3px solid #888;
-    border-radius: 10px;
-    padding: 20px 24px;
-    margin-top: 28px;
-    font-family: 'Syne', sans-serif;
-    font-size: 17px;
-    font-weight: 600;
-    color: #f0f0f0;
-    line-height: 1.5;
-}
 
-.mt-card-highlight {
-    background: #141414;
-    border: 1px solid #2b2b2b;
-    border-left: 3px solid #888;
-}
-
-.mt-card-highlight .mt-card-label {
-    color: #7a7a7a;
-}
-
-.mt-card-highlight .mt-card-text {
-    color: #f0f0f0;
-    font-size: 18px;
-    line-height: 1.6;
-    font-weight: 500;
-}
- 
 .mt-hero-title {
     font-family: 'Syne', sans-serif;
     font-size: 52px;
     font-weight: 800;
     color: #f0f0f0;
-    letter-spacing: -1px;
+    letter-spacing: 0;
     line-height: 1.1;
     margin-bottom: 12px;
 }
- 
+
 .mt-hero-sub {
     font-family: 'DM Sans', sans-serif;
     font-size: 16px;
@@ -175,7 +138,7 @@ div[data-testid="stRadio"] label:hover {
     margin-bottom: 40px;
     line-height: 1.6;
 }
- 
+
 .mt-question-text {
     font-family: 'Syne', sans-serif;
     font-size: 20px;
@@ -184,7 +147,7 @@ div[data-testid="stRadio"] label:hover {
     line-height: 1.45;
     margin-bottom: 24px;
 }
- 
+
 .mt-progress-label {
     font-family: 'DM Sans', sans-serif;
     font-size: 12px;
@@ -192,136 +155,123 @@ div[data-testid="stRadio"] label:hover {
     margin-bottom: 6px;
     letter-spacing: 0.5px;
 }
- 
-.mt-result-title {
+
+.mt-insight-wrap {
+    min-height: 48vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+
+.mt-needle-line {
     font-family: 'Syne', sans-serif;
-    font-size: 30px;
+    font-size: clamp(34px, 7vw, 58px);
     font-weight: 800;
-    color: #f0f0f0;
-    margin-bottom: 6px;
+    line-height: 1.08;
+    color: #f4f4f4;
+    margin: 0 auto 28px;
+    max-width: 780px;
 }
- 
-.mt-result-sub {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    color: #444;
-    margin-bottom: 32px;
-    letter-spacing: 0.5px;
+
+.mt-explain {
+    border-top: 1px solid #222;
+    margin: 28px auto 0;
+    padding-top: 22px;
+    max-width: 520px;
+    text-align: left;
 }
- 
-.mt-divider {
-    border: none;
-    border-top: 1px solid #1a1a1a;
-    margin: 28px 0;
+
+.mt-explain-row {
+    margin-bottom: 16px;
 }
- 
-.mt-trait-row {
-    display: flex;
-    justify-content: space-between;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    color: #555;
-    padding: 6px 0;
-    border-bottom: 1px solid #161616;
-}
- 
-.mt-trait-name {
-    text-transform: capitalize;
+
+.mt-explain-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
     color: #666;
+    margin-bottom: 5px;
 }
- 
-.mt-trait-bar-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
- 
-.mt-trait-bar {
-    height: 4px;
-    background: linear-gradient(90deg, #333, #777);
-    border-radius: 2px;
+
+.mt-explain-text {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #e8e8e8;
 }
 </style>
 """, unsafe_allow_html=True)
- 
- 
-# ── Session state init ────────────────────────────────────────────────────────
+
+
 def init_state():
     defaults = {
-        "step": "intro",       # intro | question | result
+        "step": "intro",
         "q_index": 0,
         "answers": [],
         "traits": initialize_traits(),
+        "behavioral_tags": initialize_behavioral_tags(),
         "result": None,
         "selected_option": None,
+        "show_explanation": False,
     }
-    for k, v in defaults.items():
-        if k not in st.session_state:
-            st.session_state[k] = v
- 
- 
-init_state()
- 
- 
-# ── Helpers ───────────────────────────────────────────────────────────────────
+    for key, value in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = value
+
+
 def restart():
-    for k in list(st.session_state.keys()):
-        del st.session_state[k]
+    for key in list(st.session_state.keys()):
+        del st.session_state[key]
     init_state()
- 
- 
+
+
 def go_to_question(index):
     st.session_state.q_index = index
     st.session_state.selected_option = None
     st.session_state.step = "question"
- 
- 
-# ── INTRO SCREEN ──────────────────────────────────────────────────────────────
+
+
+init_state()
+
+
 if st.session_state.step == "intro":
     st.markdown('<div class="mt-hero-title">PsyTrace</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="mt-hero-sub">Understand how your mind works.<br>See where it leads.</div>',
+        '<div class="mt-hero-sub">Answer quickly. Get one line that catches the pattern.</div>',
         unsafe_allow_html=True,
     )
- 
+
     st.markdown("""
     <div class="mt-card">
         <div class="mt-card-label">How it works</div>
         <div class="mt-card-text">
-            Answer 8 situational questions. No right or wrong answers — just honest ones.<br><br>
-            Psytrace maps your behavioral patterns across 6 traits and uses AI to show you
-            what it sees: your strengths, your blind spots, and where you're likely headed.
-            Warning! This is an AI generated anaylsis based on your answers, so it may surprise you — but that's the point. The more honest you are, the more accurate and insightful the result will be.
-            Note: This is not a psychological test and should not be taken as a professional assessment. It's just a fun way to reflect on your behavioral tendencies and see what patterns emerge.
+            Answer 8 real-life questions. No right or wrong answers, just the option closest to what you usually do.
         </div>
     </div>
     """, unsafe_allow_html=True)
- 
+
     st.markdown("<br>", unsafe_allow_html=True)
-    if st.button("Start →", use_container_width=False):
+    if st.button("Start ->", use_container_width=False):
         go_to_question(0)
         st.rerun()
- 
- 
-# ── QUESTION SCREEN ───────────────────────────────────────────────────────────
+
 elif st.session_state.step == "question":
     total = len(QUESTIONS)
     idx = st.session_state.q_index
-    q = QUESTIONS[idx]
- 
-    # Progress
+    question = QUESTIONS[idx]
+
     st.markdown(
         f'<div class="mt-progress-label">Question {idx + 1} of {total}</div>',
         unsafe_allow_html=True,
     )
-    st.progress((idx) / total)
+    st.progress(idx / total)
     st.markdown("<br>", unsafe_allow_html=True)
- 
-    # Question text
-    st.markdown(f'<div class="mt-question-text">{q["text"]}</div>', unsafe_allow_html=True)
- 
-    # Options
-    option_labels = [opt[0] for opt in q["options"]]
+    st.markdown(f'<div class="mt-question-text">{escape(question["text"])}</div>', unsafe_allow_html=True)
+
+    option_labels = [option[0] for option in question["options"]]
     selected = st.radio(
         label="Choose an option:",
         options=option_labels,
@@ -329,69 +279,79 @@ elif st.session_state.step == "question":
         key=f"radio_{idx}",
         label_visibility="collapsed",
     )
- 
+
     st.markdown("<br>", unsafe_allow_html=True)
- 
     col1, col2, col3 = st.columns([1, 1, 2])
- 
+
     with col1:
-        if idx > 0:
-            if st.button("← Back"):
-                # Remove last answer and trait contribution
-                if st.session_state.answers:
-                    prev_answer_idx = st.session_state.answers.pop()
-                    prev_q = QUESTIONS[idx - 1]
-                    prev_deltas = prev_q["options"][prev_answer_idx][1]
-                    for trait, delta in prev_deltas.items():
-                        if trait in st.session_state.traits:
-                            st.session_state.traits[trait] -= delta
-                go_to_question(idx - 1)
-                st.rerun()
- 
+        if idx > 0 and st.button("<- Back"):
+            if st.session_state.answers:
+                previous_answer_idx = st.session_state.answers.pop()
+                previous_question = QUESTIONS[idx - 1]
+                previous_option = previous_question["options"][previous_answer_idx]
+                previous_deltas = get_option_traits(previous_option)
+                previous_tags = get_option_tags(previous_option)
+                for trait, delta in previous_deltas.items():
+                    if trait in st.session_state.traits:
+                        st.session_state.traits[trait] -= delta
+                for tag in previous_tags:
+                    if tag in st.session_state.behavioral_tags:
+                        st.session_state.behavioral_tags[tag] = max(
+                            0,
+                            st.session_state.behavioral_tags[tag] - 1,
+                        )
+            go_to_question(idx - 1)
+            st.rerun()
+
     with col2:
-        next_label = "Next →" if idx < total - 1 else "Analyze →"
+        next_label = "Next ->" if idx < total - 1 else "Analyze ->"
         if st.button(next_label, disabled=(selected is None)):
-            if selected is not None:
-                answer_idx = option_labels.index(selected)
-                _, trait_deltas = q["options"][answer_idx]
- 
-                if len(st.session_state.answers) > idx:
-                    st.session_state.answers[idx] = answer_idx
-                else:
-                    st.session_state.answers.append(answer_idx)
- 
-                st.session_state.traits = apply_answer(
-                    st.session_state.traits, trait_deltas
-                )
- 
-                if idx < total - 1:
-                    go_to_question(idx + 1)
-                    st.rerun()
-                else:
-                    # Final question answered → generate result
-                    st.session_state.step = "loading"
-                    st.rerun()
- 
- 
-# ── LOADING / ANALYSIS ────────────────────────────────────────────────────────
+            answer_idx = option_labels.index(selected)
+            selected_option = question["options"][answer_idx]
+            trait_deltas = get_option_traits(selected_option)
+            answer_tags = get_option_tags(selected_option)
+
+            if len(st.session_state.answers) > idx:
+                st.session_state.answers[idx] = answer_idx
+            else:
+                st.session_state.answers.append(answer_idx)
+
+            (
+                st.session_state.traits,
+                st.session_state.behavioral_tags,
+            ) = apply_answer(
+                st.session_state.traits,
+                trait_deltas,
+                st.session_state.behavioral_tags,
+                answer_tags,
+            )
+
+            if idx < total - 1:
+                go_to_question(idx + 1)
+                st.rerun()
+            else:
+                st.session_state.step = "loading"
+                st.rerun()
+
 elif st.session_state.step == "loading":
     st.markdown("<br><br>", unsafe_allow_html=True)
-    with st.spinner("Analyzing patterns..."):
+    with st.spinner("Finding the line..."):
         answer_summary = build_answer_summary(QUESTIONS, st.session_state.answers)
         try:
-            result = generate_analysis(st.session_state.traits, answer_summary)
-            st.session_state.result = result
+            st.session_state.result = generate_analysis(
+                st.session_state.traits,
+                answer_summary,
+                st.session_state.behavioral_tags,
+            )
             st.session_state.step = "result"
-        except Exception as e:
-            st.session_state.result = {"error": str(e)}
+        except Exception as error:
+            st.session_state.result = {"error": str(error)}
             st.session_state.step = "result"
     st.rerun()
- 
- 
-# ── RESULT SCREEN ─────────────────────────────────────────────────────────────
+
 elif st.session_state.step == "result":
     result = st.session_state.result
- 
+
     if "error" in result:
         st.error(f"Analysis failed: {result['error']}")
         st.caption("Check your API key in config.py")
@@ -399,77 +359,45 @@ elif st.session_state.step == "result":
             restart()
             st.rerun()
     else:
-        st.markdown('<div class="mt-result-title">Your Analysis</div>', unsafe_allow_html=True)
-        st.markdown('<div class="mt-result-sub">Based on your behavioral patterns</div>', unsafe_allow_html=True)
+        needle_insight = escape(
+            result.get("needle_insight", "Something in your pattern is quieter than it looks.")
+        )
+        explanation = result.get("explanation") or {}
+        if not isinstance(explanation, dict):
+            explanation = {}
+        what_you_do = escape(
+            explanation.get("what_you_do", "You change your response before you explain why.")
+        )
+        what_it_leads_to = escape(
+            explanation.get("what_it_leads_to", "People notice the shift before they understand the reason.")
+        )
 
-        # Needle Insight
         st.markdown(f"""
-        <div class="mt-card mt-card-highlight">
-            <div class="mt-card-label">Needle Insight</div>
-            <div class="mt-card-text">{result.get("needle_insight", "—")}</div>
+        <div class="mt-insight-wrap">
+            <div class="mt-needle-line">{needle_insight}</div>
         </div>
         """, unsafe_allow_html=True)
- 
-        # Core Pattern
-        st.markdown(f"""
-        <div class="mt-card">
-            <div class="mt-card-label">Core Pattern</div>
-            <div class="mt-card-text">{result.get("core_pattern", "—")}</div>
-        </div>
-        """, unsafe_allow_html=True)
- 
-        # Hidden Strength
-        st.markdown(f"""
-        <div class="mt-card">
-            <div class="mt-card-label">Hidden Strength</div>
-            <div class="mt-card-text">{result.get("hidden_strength", "—")}</div>
-        </div>
-        """, unsafe_allow_html=True)
- 
-        # Blind Spot
-        st.markdown(f"""
-        <div class="mt-card">
-            <div class="mt-card-label">Blind Spot</div>
-            <div class="mt-card-text">{result.get("blind_spot", "—")}</div>
-        </div>
-        """, unsafe_allow_html=True)
- 
-        # Future Prediction
-        st.markdown(f"""
-        <div class="mt-card">
-            <div class="mt-card-label">Future Prediction</div>
-            <div class="mt-card-text">{result.get("future_prediction", "—")}</div>
-        </div>
-        """, unsafe_allow_html=True)
- 
-        # Final Line
-        st.markdown(
-            f'<div class="mt-final-line">"{result.get("final_line", "")}"</div>',
-            unsafe_allow_html=True,
-        )
- 
-        # Trait breakdown (minimal)
-        st.markdown("<hr class='mt-divider'>", unsafe_allow_html=True)
-        st.markdown(
-            '<div class="mt-card-label" style="margin-bottom:14px;">Trait Breakdown</div>',
-            unsafe_allow_html=True,
-        )
- 
-        traits = st.session_state.traits
-        total_score = sum(traits.values()) or 1
-        for trait, score in traits.items():
-            pct = max(4, round((score / total_score) * 100))
+
+        col_left, col_mid, col_right = st.columns([1, 1, 1])
+        with col_mid:
+            if st.button("Why this?", use_container_width=True):
+                st.session_state.show_explanation = not st.session_state.show_explanation
+
+        if st.session_state.show_explanation:
             st.markdown(f"""
-            <div class="mt-trait-row">
-                <span class="mt-trait-name">{trait.replace("_", " ")}</span>
-                <div class="mt-trait-bar-wrap">
-                    <div class="mt-trait-bar" style="width:{pct * 2}px;"></div>
-                    <span style="color:#444;font-size:12px;">{pct}%</span>
+            <div class="mt-explain">
+                <div class="mt-explain-row">
+                    <div class="mt-explain-label">What you do</div>
+                    <div class="mt-explain-text">{what_you_do}</div>
+                </div>
+                <div class="mt-explain-row">
+                    <div class="mt-explain-label">What it leads to</div>
+                    <div class="mt-explain-text">{what_it_leads_to}</div>
                 </div>
             </div>
             """, unsafe_allow_html=True)
- 
+
         st.markdown("<br>", unsafe_allow_html=True)
-        if st.button("↺ Restart"):
+        if st.button("Restart"):
             restart()
             st.rerun()
